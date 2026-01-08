@@ -1,0 +1,638 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Briefcase, TrendingUp, Scale, ChevronRight, CheckCircle2, AlertCircle, RotateCcw, 
+  BarChart3, Brain, Target, Clock, ArrowRight, Lock, Play, Star, Trophy, Users, 
+  ShieldAlert, BarChart2, Share2, RefreshCw, Lightbulb, Globe, Medal
+} from 'lucide-react';
+import { 
+  ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip 
+} from 'recharts';
+
+// ==========================================
+// DATA: LEVEL 1 (FOUNDATION)
+// ==========================================
+const SCENARIOS_L1 = [
+  {
+    id: 1,
+    title: "The Cost-Cutting Dilemma",
+    context: "You're the CEO of a mid-sized IT services company. Profits have declined for 2 quarters. Your CFO suggests cutting the R&D budget (currently 8% of revenue) to meet quarterly targets. Your CTO warns this will hurt long-term competitiveness.",
+    dataPoints: ["Industry average R&D spend: 10%", "Competitor increased R&D by 15%", "Board pressuring for quarterly results", "Clients asking about AI capabilities"],
+    decisions: [
+      { text: "Cut R&D by 50% to meet quarterly targets", impact: { strategic: -30, longterm: -40, tradeoff: 10 } },
+      { text: "Maintain R&D, find other cost savings", impact: { strategic: 50, longterm: 60, tradeoff: 40 } },
+      { text: "Increase R&D and miss quarterly target", impact: { strategic: 40, longterm: 70, tradeoff: 30 } },
+      { text: "Restructure R&D—cut low-impact projects, focus on AI", impact: { strategic: 70, longterm: 55, tradeoff: 60 } }
+    ]
+  },
+  {
+    id: 2,
+    title: "The Acquisition Opportunity",
+    context: "A struggling competitor with excellent technology but poor management is available for acquisition at 40% below peak valuation. Your company has the cash. However, integration would distract from your core growth initiatives for 12-18 months.",
+    dataPoints: ["Target has 3 patents you need", "Your organic growth: 25% annually", "Integration failure rate: 60%", "Larger competitor interested"],
+    decisions: [
+      { text: "Acquire immediately before competitor does", impact: { strategic: 40, longterm: 35, tradeoff: 30 } },
+      { text: "Pass on acquisition, focus on organic growth", impact: { strategic: 45, longterm: 50, tradeoff: 55 } },
+      { text: "Acquire only the patent portfolio", impact: { strategic: 65, longterm: 55, tradeoff: 70 } },
+      { text: "Request 90 days for detailed due diligence", impact: { strategic: 35, longterm: 40, tradeoff: 25 } }
+    ]
+  },
+  {
+    id: 3,
+    title: "The Pricing Decision",
+    context: "Your premium brand commands 30% price premium. A new competitor launched a 'good enough' product at 40% lower price and is gaining share among price-sensitive customers.",
+    dataPoints: ["Losing 2% share per quarter", "Loyalists cite quality as key", "Price-sensitive segment: 45% of market", "Your gross margin: 55%"],
+    decisions: [
+      { text: "Reduce prices by 20% across board", impact: { strategic: 20, longterm: 15, tradeoff: 25 } },
+      { text: "Launch separate 'value' brand", impact: { strategic: 60, longterm: 50, tradeoff: 65 } },
+      { text: "Ignore them, invest in premium positioning", impact: { strategic: 55, longterm: 60, tradeoff: 50 } },
+      { text: "Accelerate innovation for next-gen product", impact: { strategic: 70, longterm: 70, tradeoff: 55 } }
+    ]
+  },
+  {
+    id: 4,
+    title: "The Talent Trade-off",
+    context: "Your star performer (15% of revenue) is creating a toxic culture. HR has received 5 complaints. Other team members are demotivated.",
+    dataPoints: ["Star's revenue: ₹15 Cr/yr", "3 employees resigned citing culture", "Hiring cost: ₹3 Lakh", "Talent market tight"],
+    decisions: [
+      { text: "Tolerate behavior—can't lose revenue", impact: { strategic: 15, longterm: -20, tradeoff: -10 } },
+      { text: "Terminate immediately", impact: { strategic: 55, longterm: 70, tradeoff: 60 } },
+      { text: "Give 90-day improvement plan", impact: { strategic: 50, longterm: 45, tradeoff: 55 } },
+      { text: "Move to individual contributor role", impact: { strategic: 40, longterm: 30, tradeoff: 45 } }
+    ]
+  },
+  {
+    id: 5,
+    title: "The Market Entry Choice",
+    context: "You run a regional restaurant chain (South India). Opportunity to expand to North India (huge market, different tastes) or launch cloud kitchen brand.",
+    dataPoints: ["North India: 10x market size", "Cloud kitchen: 70% lower investment", "Brand recognition: Zero in North", "Delivery growing 35%"],
+    decisions: [
+      { text: "Expand to North India with adapted menu", impact: { strategic: 40, longterm: 45, tradeoff: 35 } },
+      { text: "Launch cloud kitchen brand nationally", impact: { strategic: 55, longterm: 50, tradeoff: 60 } },
+      { text: "Deepen South India presence first", impact: { strategic: 50, longterm: 55, tradeoff: 50 } },
+      { text: "Pilot cloud kitchen in 2 North cities", impact: { strategic: 65, longterm: 55, tradeoff: 65 } }
+    ]
+  }
+];
+
+// ==========================================
+// DATA: LEVEL 2 (ADVANCED)
+// ==========================================
+const SCENARIOS_L2 = [
+  {
+    id: 1, title: "The Activist Investor",
+    context: "Activist investor (8% stake) demands selling your underperforming foods division. It employs 2,000 people in a town where you are the main employer.",
+    dataPoints: ["Foods division losing share", "Rest of company growing", "Town has no other jobs", "Stock down 15%"],
+    strategicHint: "Balance shareholder returns vs employee welfare.",
+    decisions: [
+      { text: "Sell division, return cash", rationale: "Immediate value, avoids fight.", impact: { strategic: 35, longterm: 25, tradeoff: 40, stakeholder: 20 } },
+      { text: "Refuse and fight proxy battle", rationale: "Protect long-term vision.", impact: { strategic: 25, longterm: 30, tradeoff: 20, stakeholder: 35 } },
+      { text: "Propose 2-year turnaround plan", rationale: "Balanced approach.", impact: { strategic: 65, longterm: 60, tradeoff: 55, stakeholder: 60 } },
+      { text: "Buy back activist's stake", rationale: "Expensive, sets bad precedent.", impact: { strategic: 20, longterm: 15, tradeoff: 30, stakeholder: 25 } }
+    ]
+  },
+  {
+    id: 2, title: "The China Dependency",
+    context: "You source 70% from China. Geopolitics rising. Gov pushing 'Make in India'. Moving costs ₹500 Cr and takes 3 years.",
+    dataPoints: ["China: Cheap, reliable", "India: Unproven scale", "PLI Scheme available", "Customer preference for India-made"],
+    strategicHint: "First-mover advantage vs fast-follower?",
+    decisions: [
+      { text: "Maintain China sourcing", rationale: "Protect margins.", impact: { strategic: 20, longterm: 10, tradeoff: 25, stakeholder: 30 } },
+      { text: "Shift 100% to India immediately", rationale: "High risk, high alignment.", impact: { strategic: 30, longterm: 40, tradeoff: 25, stakeholder: 45 } },
+      { text: "China+1 (build India to 30%)", rationale: "Strategic hedge.", impact: { strategic: 70, longterm: 65, tradeoff: 70, stakeholder: 60 } },
+      { text: "Wait for competitors to move", rationale: "Safety in numbers.", impact: { strategic: 40, longterm: 35, tradeoff: 45, stakeholder: 35 } }
+    ]
+  },
+  {
+    id: 3, title: "The Sustainability Ultimatum",
+    context: "Largest customer (40% revenue) demands carbon-neutrality in 3 years. Requires ₹200 Cr investment with no direct ROI.",
+    dataPoints: ["Strict ESG mandates", "Payback: 8-10 years", "Risk of 500 job losses", "Regulations coming anyway"],
+    strategicHint: "Is ESG a cost or competitive advantage?",
+    decisions: [
+      { text: "Decline, find new customers", rationale: "Protect margins.", impact: { strategic: 25, longterm: 15, tradeoff: 30, stakeholder: 20 } },
+      { text: "Commit fully and market it", rationale: "Bet on positioning.", impact: { strategic: 60, longterm: 70, tradeoff: 50, stakeholder: 55 } },
+      { text: "Negotiate co-investment", rationale: "Partnership approach.", impact: { strategic: 70, longterm: 60, tradeoff: 65, stakeholder: 70 } },
+      { text: "Do minimum greenwashing", rationale: "Unethical, high risk.", impact: { strategic: 10, longterm: -20, tradeoff: 15, stakeholder: 10 } }
+    ]
+  },
+  {
+    id: 4, title: "The Founder's Dilemma",
+    context: "Offer to sell D2C brand for ₹1,500 Cr (5x revenue). You believe it can reach ₹2,000 Cr revenue in 5 years. Investors split.",
+    dataPoints: ["Growth: 40%", "Personal stake: ₹450 Cr now", "IPO possible in 3 years", "Co-founder wants out"],
+    strategicHint: "Timing the exit vs cost of holding.",
+    decisions: [
+      { text: "Accept offer", rationale: "Certainty over potential.", impact: { strategic: 45, longterm: 40, tradeoff: 50, stakeholder: 55 } },
+      { text: "Reject, aim for IPO", rationale: "Betting on vision.", impact: { strategic: 50, longterm: 60, tradeoff: 45, stakeholder: 40 } },
+      { text: "Sell 51%, retain 49%", rationale: "Partial exit with upside.", impact: { strategic: 65, longterm: 55, tradeoff: 70, stakeholder: 65 } },
+      { text: "Buy out exiting investors", rationale: "Consolidate control.", impact: { strategic: 55, longterm: 50, tradeoff: 55, stakeholder: 50 } }
+    ]
+  },
+  {
+    id: 5, title: "The Platform Pivot",
+    context: "Launching direct digital platform bypassing 500 loyal dealers. Competitors are digitizing.",
+    dataPoints: ["Dealer margins: 15-20%", "Platform cost: ₹50 Cr", "Dealers generate 30% revenue", "Competitors growing fast"],
+    strategicHint: "Digital transformation vs channel conflict.",
+    decisions: [
+      { text: "Launch direct, compete with dealers", rationale: "Ruthless modernization.", impact: { strategic: 40, longterm: 45, tradeoff: 35, stakeholder: 15 } },
+      { text: "Stay with dealers", rationale: "Protect relationships.", impact: { strategic: 25, longterm: 20, tradeoff: 30, stakeholder: 50 } },
+      { text: "Hybrid: Dealers as fulfillment partners", rationale: "Leverage strengths.", impact: { strategic: 70, longterm: 65, tradeoff: 65, stakeholder: 70 } },
+      { text: "Acquire digital competitor", rationale: "Buy capability.", impact: { strategic: 55, longterm: 50, tradeoff: 50, stakeholder: 45 } }
+    ]
+  },
+  {
+    id: 6, title: "The AI Replacement Debate",
+    context: "AI can automate 40% of tasks, saving ₹150 Cr but causing layoffs. You have an 'employee-first' culture.",
+    dataPoints: ["Implementation: ₹40 Cr", "Retraining possible for 30%", "No unions", "Clients asking for AI"],
+    strategicHint: "Efficiency vs Culture.",
+    decisions: [
+      { text: "Implement fully", rationale: "Business survival first.", impact: { strategic: 45, longterm: 35, tradeoff: 40, stakeholder: 20 } },
+      { text: "Avoid AI", rationale: "Protect culture.", impact: { strategic: 20, longterm: 15, tradeoff: 25, stakeholder: 45 } },
+      { text: "3-year transition + retraining", rationale: "Managed evolution.", impact: { strategic: 65, longterm: 70, tradeoff: 60, stakeholder: 70 } },
+      { text: "Use savings for new business lines", rationale: "Expansionary.", impact: { strategic: 70, longterm: 65, tradeoff: 65, stakeholder: 65 } }
+    ]
+  },
+  {
+    id: 7, title: "The Quality Crisis",
+    context: "Quality issue in top drug. 1-in-10,000 risk. Recall costs ₹100 Cr. Staying quiet might work or cause scandal.",
+    dataPoints: ["Fine if caught: ₹500 Cr", "Media scrutiny high", "Whistleblower risk", "Partial insurance"],
+    strategicHint: "Cost of ethics vs risk of getting caught.",
+    decisions: [
+      { text: "Stay quiet", rationale: "High risk gamble.", impact: { strategic: 10, longterm: -30, tradeoff: 15, stakeholder: -20 } },
+      { text: "Voluntary recall + apology", rationale: "Rebuild trust.", impact: { strategic: 60, longterm: 70, tradeoff: 55, stakeholder: 75 } },
+      { text: "Quiet recall", rationale: "Middle ground.", impact: { strategic: 30, longterm: 25, tradeoff: 35, stakeholder: 30 } },
+      { text: "Recall + fund safety study", rationale: "Proactive leadership.", impact: { strategic: 70, longterm: 75, tradeoff: 60, stakeholder: 70 } }
+    ]
+  },
+  {
+    id: 8, title: "Strategic Alliance Gone Wrong",
+    context: "Japanese JV partner wants to bring in Chinese partner, diluting you to 33%. You rely on their tech.",
+    dataPoints: ["JV is 35% revenue", "In-house tech: 4 years away", "Contract allows exit", "New partner aggressive"],
+    strategicHint: "Partnership vs Dependency.",
+    decisions: [
+      { text: "Accept dilution", rationale: "Survival.", impact: { strategic: 35, longterm: 30, tradeoff: 40, stakeholder: 45 } },
+      { text: "Refuse and terminate", rationale: "Independence.", impact: { strategic: 45, longterm: 50, tradeoff: 50, stakeholder: 35 } },
+      { text: "Accept with veto rights", rationale: "Negotiated power.", impact: { strategic: 65, longterm: 55, tradeoff: 65, stakeholder: 60 } },
+      { text: "Build alternative while negotiating", rationale: "Hedging.", impact: { strategic: 60, longterm: 60, tradeoff: 55, stakeholder: 40 } }
+    ]
+  },
+  {
+    id: 9, title: "The Talent Poaching War",
+    context: "Competitor poaching top talent with 50-70% hikes. Matching destroys your pay structure.",
+    dataPoints: ["Lost 8 key people", "Gap is 30-40%", "Engagement good", "Non-competes weak"],
+    strategicHint: "Winning talent war without breaking economics.",
+    decisions: [
+      { text: "Match salaries", rationale: "Defensive.", impact: { strategic: 35, longterm: 25, tradeoff: 30, stakeholder: 45 } },
+      { text: "Let them go", rationale: "Acceptance.", impact: { strategic: 30, longterm: 35, tradeoff: 40, stakeholder: 25 } },
+      { text: "Targeted retention packages", rationale: "Strategic retention.", impact: { strategic: 65, longterm: 60, tradeoff: 65, stakeholder: 55 } },
+      { text: "Poach from competitor", rationale: "Offensive.", impact: { strategic: 40, longterm: 30, tradeoff: 35, stakeholder: 30 } }
+    ]
+  },
+  {
+    id: 10, title: "The Regulatory Crossroads",
+    context: "New ban on top product (40% margin) in 18 months. Lobby, pivot, or exit?",
+    dataPoints: ["Lobbying success: 30%", "Alternatives: 24 months away", "Competitor ready", "Specialized workforce"],
+    strategicHint: "Pivoting before inevitable regulation.",
+    decisions: [
+      { text: "Lobby and milk profits", rationale: "Extract value.", impact: { strategic: 25, longterm: 15, tradeoff: 30, stakeholder: 25 } },
+      { text: "Exit immediately", rationale: "Clean cut.", impact: { strategic: 50, longterm: 45, tradeoff: 55, stakeholder: 40 } },
+      { text: "Crash program for alternative", rationale: "Agile adaptation.", impact: { strategic: 70, longterm: 70, tradeoff: 60, stakeholder: 60 } },
+      { text: "Hybrid: Lobby + Develop + Plan", rationale: "Comprehensive.", impact: { strategic: 65, longterm: 65, tradeoff: 70, stakeholder: 70 } }
+    ]
+  }
+];
+
+// ==========================================
+// COMPONENT: LEVEL 1 GAME
+// ==========================================
+function Level1Game({ onExit, onComplete }) {
+  const [currentScenarioIdx, setCurrentScenarioIdx] = useState(0);
+  const [scores, setScores] = useState({ strategic: 0, longterm: 0, tradeoff: 0 });
+  const [showResults, setShowResults] = useState(false);
+
+  const WEIGHTS = { strategic: 0.40, longterm: 0.35, tradeoff: 0.25 };
+  
+  // Calc max scores
+  const MAX_SCORES = SCENARIOS_L1.reduce((acc, s) => {
+    return {
+      strategic: acc.strategic + Math.max(...s.decisions.map(d => d.impact.strategic)),
+      longterm: acc.longterm + Math.max(...s.decisions.map(d => d.impact.longterm)),
+      tradeoff: acc.tradeoff + Math.max(...s.decisions.map(d => d.impact.tradeoff))
+    };
+  }, { strategic: 0, longterm: 0, tradeoff: 0 });
+
+  const handleDecision = (impact) => {
+    const newScores = {
+      strategic: scores.strategic + impact.strategic,
+      longterm: scores.longterm + impact.longterm,
+      tradeoff: scores.tradeoff + impact.tradeoff
+    };
+    setScores(newScores);
+
+    if (currentScenarioIdx < SCENARIOS_L1.length - 1) {
+      setCurrentScenarioIdx(prev => prev + 1);
+    } else {
+      setShowResults(true);
+    }
+  };
+
+  if (showResults) {
+    const strategicPct = Math.max(0, Math.round((scores.strategic / MAX_SCORES.strategic) * 100));
+    const longtermPct = Math.max(0, Math.round((scores.longterm / MAX_SCORES.longterm) * 100));
+    const tradeoffPct = Math.max(0, Math.round((scores.tradeoff / MAX_SCORES.tradeoff) * 100));
+    
+    const finalScore = Math.round((strategicPct * WEIGHTS.strategic) + (longtermPct * WEIGHTS.longterm) + (tradeoffPct * WEIGHTS.tradeoff));
+    const passed = finalScore >= 80;
+    let grade = 'F';
+    if(finalScore >= 90) grade = 'A+';
+    else if(finalScore >= 80) grade = 'A';
+    else if(finalScore >= 70) grade = 'B';
+    else if(finalScore >= 55) grade = 'C';
+
+    return (
+      <div className="min-h-screen bg-slate-50 p-6 flex items-center justify-center">
+        <div className="max-w-2xl w-full bg-white rounded-2xl shadow-xl overflow-hidden">
+          <div className={`${passed ? 'bg-green-600' : 'bg-indigo-600'} p-8 text-center text-white`}>
+            <h2 className="text-2xl font-bold mb-2">Simulation Complete</h2>
+            <div className="text-6xl font-bold mb-2">{finalScore}%</div>
+            <div className="text-xl opacity-90">Grade: {grade}</div>
+          </div>
+          <div className="p-8 space-y-6">
+            <div className="space-y-4">
+              <div className="flex justify-between items-center"><span className="text-slate-600">Strategic Thinking</span><span className="font-bold text-slate-800">{strategicPct}%</span></div>
+              <div className="w-full bg-slate-100 rounded-full h-2"><div className="bg-blue-500 h-2 rounded-full" style={{width: `${strategicPct}%`}}></div></div>
+              
+              <div className="flex justify-between items-center"><span className="text-slate-600">Long-term Vision</span><span className="font-bold text-slate-800">{longtermPct}%</span></div>
+              <div className="w-full bg-slate-100 rounded-full h-2"><div className="bg-purple-500 h-2 rounded-full" style={{width: `${longtermPct}%`}}></div></div>
+              
+              <div className="flex justify-between items-center"><span className="text-slate-600">Trade-offs</span><span className="font-bold text-slate-800">{tradeoffPct}%</span></div>
+              <div className="w-full bg-slate-100 rounded-full h-2"><div className="bg-orange-500 h-2 rounded-full" style={{width: `${tradeoffPct}%`}}></div></div>
+            </div>
+
+            <div className="pt-6 border-t border-slate-100 text-center">
+              <p className="mb-6 text-slate-600">
+                {passed 
+                  ? "Excellent work! You have demonstrated the strategic capability required for advanced challenges."
+                  : "Good effort. You need a score of 80% (Grade A) to unlock Level 2."}
+              </p>
+              <div className="flex gap-4 justify-center">
+                <button onClick={onExit} className="px-6 py-3 rounded-xl border border-slate-300 text-slate-600 font-semibold hover:bg-slate-50 transition-colors">
+                  Back to Menu
+                </button>
+                {passed && (
+                  <button onClick={onComplete} className="px-6 py-3 rounded-xl bg-green-600 text-white font-semibold hover:bg-green-700 transition-colors shadow-lg flex items-center">
+                    <Lock className="w-4 h-4 mr-2" /> Unlock Level 2
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const scenario = SCENARIOS_L1[currentScenarioIdx];
+  const progress = ((currentScenarioIdx + 1) / SCENARIOS_L1.length) * 100;
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 font-sans">
+      <div className="max-w-4xl mx-auto pt-8">
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex items-center text-slate-500 cursor-pointer hover:text-indigo-600" onClick={onExit}>
+             <ArrowRight className="rotate-180 w-5 h-5 mr-1" /> Exit
+          </div>
+          <div className="text-slate-400 text-sm">Level 1: Foundation</div>
+        </div>
+
+        <div className="mb-6">
+           <div className="flex justify-between text-sm font-semibold text-slate-500 mb-2">
+             <span>Scenario {currentScenarioIdx + 1} of {SCENARIOS_L1.length}</span>
+             <span>{Math.round(progress)}%</span>
+           </div>
+           <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+             <div className="h-full bg-indigo-600 transition-all duration-500" style={{width: `${progress}%`}}></div>
+           </div>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-100">
+          <div className="p-8 border-b border-slate-100">
+            <h2 className="text-2xl font-bold text-slate-800 mb-4">{scenario.title}</h2>
+            <p className="text-lg text-slate-600">{scenario.context}</p>
+          </div>
+          <div className="bg-indigo-50 p-6 grid md:grid-cols-2 gap-4">
+            {scenario.dataPoints.map((pt, i) => (
+              <div key={i} className="bg-white/80 p-3 rounded border border-indigo-100 text-sm text-slate-700 flex">
+                <ChevronRight className="w-4 h-4 text-indigo-500 mr-2 shrink-0" /> {pt}
+              </div>
+            ))}
+          </div>
+          <div className="p-8 grid md:grid-cols-2 gap-4">
+            {scenario.decisions.map((d, i) => (
+              <button key={i} onClick={() => handleDecision(d.impact)} className="p-5 text-left border rounded-xl hover:border-indigo-500 hover:bg-indigo-50 hover:shadow-md transition-all">
+                <span className="font-semibold text-slate-700 block mb-1">{d.text}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// COMPONENT: LEVEL 2 GAME
+// ==========================================
+function Level2Game({ onExit }) {
+  const [currentScenarioIdx, setCurrentScenarioIdx] = useState(0);
+  const [scores, setScores] = useState({ strategic: 0, longterm: 0, tradeoff: 0, stakeholder: 0 });
+  const [showResults, setShowResults] = useState(false);
+  const [selectedIdx, setSelectedIdx] = useState(null);
+  const [showHint, setShowHint] = useState(false);
+
+  const MAX_SCORES = { strategic: 700, longterm: 750, tradeoff: 700, stakeholder: 750 };
+  const WEIGHTS = { strategic: 0.30, longterm: 0.25, tradeoff: 0.25, stakeholder: 0.20 };
+
+  const handleDecision = (impact, idx) => {
+    if (selectedIdx !== null) return;
+    setSelectedIdx(idx);
+    setScores(prev => ({
+      strategic: prev.strategic + impact.strategic,
+      longterm: prev.longterm + impact.longterm,
+      tradeoff: prev.tradeoff + impact.tradeoff,
+      stakeholder: prev.stakeholder + impact.stakeholder
+    }));
+  };
+
+  const nextScenario = () => {
+    if (currentScenarioIdx < SCENARIOS_L2.length - 1) {
+      setCurrentScenarioIdx(prev => prev + 1);
+      setSelectedIdx(null);
+      setShowHint(false);
+    } else {
+      setShowResults(true);
+    }
+  };
+
+  if (showResults) {
+    const strategicPct = Math.round((scores.strategic / MAX_SCORES.strategic) * 100);
+    const longtermPct = Math.round((scores.longterm / MAX_SCORES.longterm) * 100);
+    const tradeoffPct = Math.round((scores.tradeoff / MAX_SCORES.tradeoff) * 100);
+    const stakeholderPct = Math.round((scores.stakeholder / MAX_SCORES.stakeholder) * 100);
+    const finalScore = Math.round((strategicPct * 0.3) + (longtermPct * 0.25) + (tradeoffPct * 0.25) + (stakeholderPct * 0.2));
+    
+    const radarData = [
+      { subject: 'Strategic', A: strategicPct, fullMark: 100 },
+      { subject: 'Long-term', A: longtermPct, fullMark: 100 },
+      { subject: 'Trade-off', A: tradeoffPct, fullMark: 100 },
+      { subject: 'Stakeholder', A: stakeholderPct, fullMark: 100 },
+    ];
+
+    let grade = "F";
+    let color = "text-red-400";
+    if (finalScore >= 80) { grade = "A"; color = "text-emerald-400"; }
+    else if (finalScore >= 65) { grade = "B"; color = "text-indigo-400"; }
+    else if (finalScore >= 50) { grade = "C"; color = "text-yellow-400"; }
+
+    return (
+      <div className="min-h-screen bg-slate-900 text-slate-200 p-8 font-sans">
+        <div className="max-w-4xl mx-auto bg-slate-800 rounded-3xl overflow-hidden border border-slate-700 shadow-2xl">
+          <div className="grid md:grid-cols-3">
+            <div className="bg-slate-900/50 p-8 flex flex-col items-center justify-center text-center border-r border-slate-700">
+               <div className={`text-6xl font-bold mb-2 ${color}`}>{finalScore}%</div>
+               <div className={`text-2xl font-bold mb-6 ${color}`}>Grade {grade}</div>
+               <p className="text-slate-400 text-sm">Level 2 Complete</p>
+            </div>
+            <div className="md:col-span-2 p-8">
+              <h3 className="text-xl font-bold text-white mb-6">Strategic Profile</h3>
+              <div className="h-64 w-full mb-6">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                    <PolarGrid stroke="#475569" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fill: '#cbd5e1', fontSize: 10 }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                    <Radar name="Score" dataKey="A" stroke="#818cf8" strokeWidth={3} fill="#818cf8" fillOpacity={0.4} />
+                    <Tooltip contentStyle={{backgroundColor: '#1e293b', borderColor: '#475569'}} itemStyle={{color:'#818cf8'}}/>
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="flex justify-end">
+                <button onClick={onExit} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold transition-all">
+                  Return to Hub
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const scenario = SCENARIOS_L2[currentScenarioIdx];
+  const progress = ((currentScenarioIdx + 1) / SCENARIOS_L2.length) * 100;
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-slate-200 p-4 font-sans">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex justify-between items-center mb-6 bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <div className="flex items-center gap-4 cursor-pointer hover:text-white text-slate-400" onClick={onExit}>
+             <ArrowRight className="rotate-180 w-5 h-5" /> Exit
+          </div>
+          <div className="flex-1 mx-8 hidden md:block h-2 bg-slate-700 rounded-full overflow-hidden">
+             <div className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all" style={{width: `${progress}%`}}></div>
+          </div>
+          <div className="bg-indigo-600 text-xs font-bold px-3 py-1 rounded-full">LEVEL 2</div>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="bg-slate-800 rounded-2xl p-8 border border-slate-700 shadow-xl relative overflow-hidden">
+               <h2 className="text-2xl font-bold text-white mb-4 relative z-10">{scenario.title}</h2>
+               <p className="text-lg text-slate-300 mb-6">{scenario.context}</p>
+               <button onClick={() => setShowHint(!showHint)} className="text-indigo-400 text-sm font-medium flex items-center hover:text-indigo-300">
+                  <Lightbulb className="w-4 h-4 mr-2" /> {showHint ? "Hide Strategy" : "Show Strategy Hint"}
+               </button>
+               {showHint && <div className="mt-3 p-3 bg-indigo-900/30 border border-indigo-500/30 rounded text-indigo-200 text-sm italic">{scenario.strategicHint}</div>}
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+               {scenario.dataPoints.map((pt, i) => (
+                 <div key={i} className="bg-slate-800/80 p-4 rounded-xl border border-slate-700 flex items-start">
+                   <BarChart2 className="w-4 h-4 text-indigo-400 mr-3 mt-1 shrink-0" />
+                   <span className="text-slate-300 text-sm">{pt}</span>
+                 </div>
+               ))}
+            </div>
+          </div>
+          <div className="space-y-4">
+             {scenario.decisions.map((d, i) => (
+               <button key={i} onClick={() => handleDecision(d.impact, i)} disabled={selectedIdx !== null}
+                 className={`w-full text-left p-5 rounded-xl transition-all border ${selectedIdx === i ? 'bg-indigo-900/60 border-indigo-500 ring-1 ring-indigo-500' : 'bg-slate-800 border-slate-700 hover:border-indigo-500/50 hover:bg-slate-750'}`}
+               >
+                 <div className={`font-semibold text-lg ${selectedIdx === i ? 'text-white' : 'text-slate-200'}`}>{d.text}</div>
+                 {selectedIdx === i && <div className="text-indigo-200 text-sm italic mt-2 border-t border-indigo-500/30 pt-2"><span className="font-bold">Rationale:</span> {d.rationale}</div>}
+               </button>
+             ))}
+             {selectedIdx !== null && (
+               <button onClick={nextScenario} className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 rounded-xl flex items-center justify-center transition-all shadow-lg">
+                 {currentScenarioIdx < SCENARIOS_L2.length - 1 ? "Next Scenario" : "View Results"} <ArrowRight className="ml-2 w-5 h-5" />
+               </button>
+             )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// MAIN HUB (APP CONTAINER)
+// ==========================================
+export default function StrategyHub() {
+  const [activeView, setActiveView] = useState('hub'); // hub, level1, level2
+  const [unlockedLevels, setUnlockedLevels] = useState(() => {
+    // Try to load from local storage, default to [1]
+    const saved = localStorage.getItem('strategyUnlocked');
+    return saved ? JSON.parse(saved) : [1];
+  });
+
+  const unlockLevel = (level) => {
+    if (!unlockedLevels.includes(level)) {
+      const newLevels = [...unlockedLevels, level];
+      setUnlockedLevels(newLevels);
+      localStorage.setItem('strategyUnlocked', JSON.stringify(newLevels));
+    }
+  };
+
+  const handleLevel1Complete = () => {
+    unlockLevel(2);
+    setActiveView('hub');
+  };
+
+  if (activeView === 'level1') {
+    return <Level1Game onExit={() => setActiveView('hub')} onComplete={handleLevel1Complete} />;
+  }
+
+  if (activeView === 'level2') {
+    return <Level2Game onExit={() => setActiveView('hub')} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 font-sans text-slate-100 selection:bg-indigo-500/30">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden bg-slate-900 border-b border-slate-800">
+        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5"></div>
+        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"></div>
+        
+        <div className="max-w-6xl mx-auto px-6 py-16 relative z-10">
+          <div className="flex flex-col md:flex-row items-center justify-between">
+            <div className="mb-8 md:mb-0">
+              <div className="flex items-center gap-3 mb-4">
+                 <div className="p-2 bg-indigo-500/20 rounded-lg border border-indigo-500/50">
+                    <Brain className="w-6 h-6 text-indigo-400" />
+                 </div>
+                 <span className="text-indigo-400 font-semibold tracking-wider uppercase text-sm">Corporate Training Module</span>
+              </div>
+              <h1 className="text-4xl md:text-6xl font-extrabold text-white mb-4 tracking-tight">
+                Strategy <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Mindset</span> Hub
+              </h1>
+              <p className="text-xl text-slate-400 max-w-xl leading-relaxed">
+                Master the art of executive decision making through realistic business simulations. From fundamental trade-offs to complex stakeholder management.
+              </p>
+            </div>
+            
+            <div className="flex gap-4">
+               <div className="text-center p-4 bg-slate-800 rounded-2xl border border-slate-700">
+                  <div className="text-3xl font-bold text-white">{unlockedLevels.includes(2) ? 'Pro' : 'Novice'}</div>
+                  <div className="text-xs text-slate-500 uppercase tracking-wider mt-1">Current Rank</div>
+               </div>
+               <div className="text-center p-4 bg-slate-800 rounded-2xl border border-slate-700">
+                  <div className="text-3xl font-bold text-indigo-400">{unlockedLevels.length > 1 ? '2' : '1'}</div>
+                  <div className="text-xs text-slate-500 uppercase tracking-wider mt-1">Levels Open</div>
+               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Grid Section */}
+      <div className="max-w-6xl mx-auto px-6 py-12">
+        <h2 className="text-2xl font-bold text-white mb-8 flex items-center">
+          <Target className="w-6 h-6 mr-3 text-indigo-500" /> Available Simulations
+        </h2>
+        
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          
+          {/* Level 1 Card */}
+          <div className="group relative bg-slate-900 rounded-3xl border border-slate-800 hover:border-indigo-500/50 transition-all duration-300 hover:shadow-2xl hover:shadow-indigo-900/20 overflow-hidden flex flex-col h-full">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-500"></div>
+            <div className="p-8 flex-1">
+              <div className="flex justify-between items-start mb-6">
+                <div className="bg-slate-800 p-3 rounded-2xl">
+                   <TrendingUp className="w-8 h-8 text-blue-400" />
+                </div>
+                <span className="bg-blue-500/10 text-blue-400 text-xs font-bold px-3 py-1 rounded-full uppercase">Fundamental</span>
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-3">Level 1: Foundations</h3>
+              <p className="text-slate-400 mb-6 leading-relaxed">
+                Master the core triad of strategic thinking: Long-term orientation, trade-offs, and strategic alignment.
+              </p>
+              <div className="space-y-3 mb-8">
+                 <div className="flex items-center text-sm text-slate-500"><CheckCircle2 className="w-4 h-4 mr-2 text-slate-600" /> 5 Scenarios</div>
+                 <div className="flex items-center text-sm text-slate-500"><CheckCircle2 className="w-4 h-4 mr-2 text-slate-600" /> Basic Analytics</div>
+              </div>
+            </div>
+            <div className="p-6 bg-slate-800/50 border-t border-slate-800">
+               <button onClick={() => setActiveView('level1')} className="w-full bg-slate-100 hover:bg-white text-slate-900 font-bold py-3 rounded-xl transition-colors flex items-center justify-center">
+                 <Play className="w-4 h-4 mr-2 fill-slate-900" /> Start Simulation
+               </button>
+            </div>
+          </div>
+
+          {/* Level 2 Card */}
+          <div className={`group relative bg-slate-900 rounded-3xl border ${unlockedLevels.includes(2) ? 'border-indigo-500/30' : 'border-slate-800 opacity-75'} transition-all overflow-hidden flex flex-col h-full`}>
+            {unlockedLevels.includes(2) && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 to-purple-500"></div>}
+            <div className="p-8 flex-1">
+              <div className="flex justify-between items-start mb-6">
+                <div className="bg-slate-800 p-3 rounded-2xl">
+                   <Globe className="w-8 h-8 text-purple-400" />
+                </div>
+                {unlockedLevels.includes(2) ? (
+                  <span className="bg-purple-500/10 text-purple-400 text-xs font-bold px-3 py-1 rounded-full uppercase">Advanced</span>
+                ) : (
+                  <Lock className="w-5 h-5 text-slate-600" />
+                )}
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-3">Level 2: Executive</h3>
+              <p className="text-slate-400 mb-6 leading-relaxed">
+                Handle multi-stakeholder conflicts, ethical dilemmas, and complex regulatory environments.
+              </p>
+              <div className="space-y-3 mb-8">
+                 <div className="flex items-center text-sm text-slate-500"><CheckCircle2 className="w-4 h-4 mr-2 text-slate-600" /> 10 Scenarios</div>
+                 <div className="flex items-center text-sm text-slate-500"><CheckCircle2 className="w-4 h-4 mr-2 text-slate-600" /> Stakeholder Mgmt</div>
+              </div>
+            </div>
+            <div className="p-6 bg-slate-800/50 border-t border-slate-800">
+               {unlockedLevels.includes(2) ? (
+                 <button onClick={() => setActiveView('level2')} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition-colors flex items-center justify-center shadow-lg shadow-indigo-900/20">
+                   <Play className="w-4 h-4 mr-2 fill-white" /> Enter Simulation
+                 </button>
+               ) : (
+                 <div className="w-full py-3 text-center text-slate-500 font-medium text-sm flex items-center justify-center bg-slate-800 rounded-xl cursor-not-allowed">
+                   <Lock className="w-3 h-3 mr-2" /> Complete Level 1 (Grade A) to Unlock
+                 </div>
+               )}
+            </div>
+          </div>
+
+          {/* Coming Soon Card */}
+          <div className="relative bg-slate-900/50 rounded-3xl border border-slate-800 border-dashed flex flex-col items-center justify-center p-8 text-center opacity-60">
+             <div className="bg-slate-800 p-4 rounded-full mb-4">
+                <Briefcase className="w-8 h-8 text-slate-600" />
+             </div>
+             <h3 className="text-xl font-bold text-slate-300 mb-2">Level 3: Crisis Mgmt</h3>
+             <p className="text-sm text-slate-500">Coming soon</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
